@@ -12,13 +12,108 @@
 //! * [NanoEternity] - ranges from nanoseconds to milliseconds
 //!
 
-use std::time::Duration;
+use std::{
+    fmt::{self, Display, Formatter},
+    time::Duration,
+};
 
 /// Represents time periods ranging from milliseconds to days
 pub trait Eternity {
     fn humanize(&self) -> String;
     fn robotize(&self) -> String;
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Precision {
+    Days, Hours, Minutes, Seconds, MilliSeconds, MicroSeconds, NanoSeconds
+}
+
+impl From<usize> for Precision {
+    fn from(value: usize) -> Self {
+        match value {
+            0 => Precision::Days,
+            1 => Precision::Hours,
+            2 => Precision::Minutes,
+            3 => Precision::Seconds,
+            4 => Precision::MilliSeconds,
+            5 => Precision::MicroSeconds,
+            6 => Precision::NanoSeconds,
+            _ => Precision::Seconds
+        }
+    }
+}
+
+impl From<Precision> for usize {
+    fn from(value: Precision) -> Self {
+        match value {
+            Precision::Days => 0,
+            Precision::Hours => 1,
+            Precision::Minutes => 2,
+            Precision::Seconds => 3,
+            Precision::MilliSeconds => 4,
+            Precision::MicroSeconds => 5,
+            Precision::NanoSeconds => 6,
+        }
+    }
+}
+
+pub fn bounded_precision(least_significant: Precision) -> (Precision, Precision) {
+    match least_significant {
+        Precision::Days => (Precision::Days, Precision::Days),
+        Precision::Hours => (Precision::Days, Precision::Hours),
+        _ => {
+            let val: usize = least_significant.into();
+            return ((val-2).into(), least_significant);
+        }
+    }
+}
+
+pub trait Etern {
+    fn humanize(&self, precision: Precision) -> EternHuman;
+    fn robotize(&self, precision: Precision) -> EternBot;
+}
+
+impl Etern for Duration {
+    fn humanize(&self, precision: Precision) -> EternHuman {
+        EternHuman { duration: self, precision }
+    }
+
+    fn robotize(&self, precision: Precision) -> EternBot {
+        EternBot { duration: self, precision }
+    }
+}
+
+pub struct EternHuman<'a> {
+    duration: &'a Duration,
+    precision: Precision,
+}
+
+pub struct EternBot<'a> {
+    duration: &'a Duration,
+    precision: Precision,
+}
+
+impl Display for EternHuman<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "({}, {})", 1, 2)
+    }
+}
+
+impl Display for EternBot<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        // let (max_p, min_p) = bounded_precision(self.precision);
+        // let num_iter: usize = 1_usize + <Precision as Into<usize>>::into(min_p) - <Precision as Into<usize>>::into(max_p);
+        // let mut 
+        // let big = WHOLE_UNITS.iter()
+            // look at std::iter::successors()
+            // look at std::iter::fold()
+            //   init value - duration
+            //   seq - whole_units
+            //   accum - output array, cur_idx, remainder
+        write!(f, "({}, {})", 3, 4)
+    }
+}
+
 
 /// Represents time periods ranging from nanoseconds to milliseconds
 pub trait NanoEternity {
@@ -93,6 +188,22 @@ impl MediumEternity for Duration {
             .collect::<Vec<String>>()
             .join(" ").to_string()
     }
+}
+
+fn to_time_vec(dur: &Duration, least_significant: Precision) -> Vec<Result<String, String>> {
+        let mut res: Vec<Result<String, String>> = Vec::new();
+        let (most_sig_p, least_sig_p) = bounded_precision(self.precision);
+        let num_iter: usize = 1_usize + <Precision as Into<usize>>::into(min_p) - <Precision as Into<usize>>::into(max_p);
+
+        let indexes: (usize, usize) = match (most_sig_p, least_sig_p) {
+            (Precision::Days, Precision::Days) => (Precision::Days.into(), Precision::Days.into()),
+            (_, _) => (Precision::Hours.into(), Precision::Seconds.into())
+        }
+        if most_sig_p <=  {
+            let big_units = &WHOLE_UNITS[]
+        }
+
+        res
 }
 
 fn to_time_vec_hms(dur: &Duration) -> Vec<Result<String, String>> {
@@ -221,6 +332,69 @@ static FRAC_UNITS: [FracUnit; 3] = [
 
 #[cfg(test)]
 mod tests {
+    mod enum_tests {
+        use crate::{Precision, bounded_precision};
+
+        #[test]
+        fn test_values() {
+            assert_eq!(Precision::Days, 0_usize.into());
+            assert_eq!(Precision::Hours, 1_usize.into());
+            assert_eq!(Precision::Minutes, 2_usize.into());
+            assert_eq!(Precision::Seconds, 3_usize.into());
+            assert_eq!(Precision::MilliSeconds, 4_usize.into());
+            assert_eq!(Precision::MicroSeconds, 5_usize.into());
+            assert_eq!(Precision::NanoSeconds, 6_usize.into());
+            assert_eq!(Precision::Seconds, 7_usize.into());
+            assert_eq!(Precision::Seconds, 100_usize.into());
+        }
+
+        #[test]
+        fn test_bounds() {
+            assert_eq!((Precision::Days, Precision::Days), bounded_precision(Precision::Days));
+            assert_eq!((Precision::Days, Precision::Hours), bounded_precision(Precision::Hours));
+            assert_eq!((Precision::Days, Precision::Minutes), bounded_precision(Precision::Minutes));
+            assert_eq!((Precision::Hours, Precision::Seconds), bounded_precision(Precision::Seconds));
+            assert_eq!((Precision::Minutes, Precision::MilliSeconds), bounded_precision(Precision::MilliSeconds));
+            assert_eq!((Precision::Seconds, Precision::MicroSeconds), bounded_precision(Precision::MicroSeconds));
+            assert_eq!((Precision::MilliSeconds, Precision::NanoSeconds), bounded_precision(Precision::NanoSeconds));
+        }
+    }
+
+    // mod etern_tests {
+    //     use std::time::Duration;
+    //     use crate::Etern;
+
+    //     // use super::super::{Etern};
+
+    //     #[test]
+    //     fn secs() {
+    //         let duration = Duration::from_secs(21);
+    //         let exp = "(1, 2)";
+    //         assert_eq!(exp, duration.humanize().to_string());
+    //     }
+
+    //     #[test]
+    //     fn secs_bot() {
+    //         let duration = Duration::from_secs(21);
+    //         let exp = "(3, 4)";
+    //         assert_eq!(exp, duration.robotize().to_string());
+    //     }
+
+    //     #[test]
+    //     fn secs_format() {
+    //         let duration = Duration::from_secs(21);
+    //         let exp = "(1, 2)";
+    //         assert_eq!(exp, format!("{}", &duration.humanize()));
+    //     }
+
+    //     #[test]
+    //     fn secs_bot_format() {
+    //         let duration = Duration::from_secs(21);
+    //         let exp = "(3, 4)";
+    //         assert_eq!(exp, format!("{}", &duration.robotize()));
+    //     }
+    // }
+
 
     mod eternity_tests {
         use std::time::Duration;
